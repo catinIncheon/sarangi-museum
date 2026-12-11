@@ -53,6 +53,10 @@
   .namebox span{flex:1;font-family:'Gowun Batang',serif;font-weight:700;font-size:17px}
   .namebox button{flex:none;border:none;background:#efe2cf;color:var(--ink);border-radius:999px;padding:8px 12px;font-family:'Gowun Dodum';font-size:13px;cursor:pointer}
   .namebox button:active{transform:scale(.95)}
+  .namepick{display:flex;gap:8px;margin-top:8px}
+  .namepick button{flex:1;border:1px solid #d9cbb8;background:#fffaf3;color:var(--ink);border-radius:999px;padding:9px 0;font-family:'Gowun Dodum';font-size:14px;cursor:pointer}
+  .namepick button.sel{background:#3b2f2a;color:#fbf5ec;border-color:#3b2f2a}
+  .namepick button:active{transform:scale(.95)}
   #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.9);background:rgba(201,139,107,.96);color:#fffaf3;
          font-family:'Gowun Batang',serif;font-size:18px;padding:14px 22px;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.3);
          opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;white-space:nowrap;z-index:5}
@@ -132,7 +136,8 @@
   <p>사랑이와 함께한 날들을 모아둔 작은 미술관이에요.<br>같이 들어온 사람들은 고양이로 보여요.</p>
   <div class="field">
     <label>오늘 내 이름</label>
-    <div class="namebox"><span id="nick"></span><button id="reroll" aria-label="다시 뽑기">🎲 다시 뽑기</button></div>
+    <div class="namebox"><span id="nick"></span></div>
+    <div class="namepick" id="namepick"></div>
   </div>
   <div class="field">
     <label>다른 사람에게 보일 내 고양이</label>
@@ -1065,7 +1070,8 @@ let gbEntries=[];
 rebuilders.push(redrawBoard);
 
 /* ---- 이름 확인: 정해진 형용사+단어 조합만 그대로 보여주고, 아니면 '관람객'으로 ---- */
-function isBad(s){ const p=String(s).split(' '); return !(p.length===2 && ADJ.includes(p[0]) && VERB.includes(p[1])); }
+const PET_NAMES=['후추','덩이'];   // 버튼으로 고를 수 있는 이름
+function isBad(s){ if(PET_NAMES.includes(String(s))) return false; const p=String(s).split(' '); return !(p.length===2 && ADJ.includes(p[0]) && VERB.includes(p[1])); }
 
 /* ================== 책상 위 장난감·간식 ================== */
 const TOP=0.5;   // 책상 윗면 높이
@@ -1498,7 +1504,15 @@ function randName(){ return ADJ[Math.floor(Math.random()*ADJ.length)]+' '+VERB[M
 me.name=ls('sarang_nick2')||randName(); me.fur=+(ls('sarang_fur')||0)||0;
 if(me.fur>=FURS.length) me.fur=0;
 document.getElementById('nick').textContent=me.name;
-document.getElementById('reroll').onclick=()=>{ let n; do{ n=randName(); }while(n===me.name); me.name=n; document.getElementById('nick').textContent=n; };
+(function(){
+  const box=document.getElementById('namepick');
+  const opts=[...PET_NAMES.map(n=>({t:n, f:()=>n})), {t:'🎲 랜덤', rnd:true, f:()=>{ let n; do{ n=randName(); }while(n===me.name); return n; }}];
+  const mark=()=>[...box.children].forEach((b,i)=>b.classList.toggle('sel', opts[i].rnd ? !PET_NAMES.includes(me.name) : me.name===opts[i].t));
+  opts.forEach(o=>{ const b=document.createElement('button'); b.type='button'; b.textContent=o.t;
+    b.onclick=()=>{ me.name=o.f(); document.getElementById('nick').textContent=me.name; mark(); };
+    box.appendChild(b); });
+  mark();
+})();
 FURS.forEach((f,i)=>{
   const b=document.createElement('button'); b.className='fur'+(i===me.fur?' sel':'');
   b.innerHTML=`<i style="background:#${f.body.toString(16).padStart(6,'0')};box-shadow:inset -8px 0 0 #${f.acc.toString(16).padStart(6,'0')}"></i>${f.n}`;
